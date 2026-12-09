@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>CITY CHAOS — Solara Bay</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Solara Bay open world"></canvas>
+
+    <!-- Top-Left Location Indicator, Mission Tracker & Quick Tools -->
+    <div class="hud-top-left">
+      <div class="loc-pill">
+        <span id="loc-dot" class="loc-dot"></span>
+        <div class="loc-text">
+          <span id="loc-district" class="loc-district">Solara Bay</span>
+          <span id="loc-sub" class="loc-sub">Downtown &amp; Airport</span>
+        </div>
+      </div>
+
+      <div class="hud-tools">
+        <button id="btn-campaign" type="button" class="tool-btn tool-btn-accent" title="Story Missions (J)">
+          MISSIONS
+        </button>
+        <button id="btn-pause" type="button" class="tool-btn" title="Pause Menu (P / Esc)">
+          PAUSE
+        </button>
+        <button id="btn-fullscreen" type="button" class="tool-btn tool-btn-icon" data-fs-label="FULL" data-fs-active-label="EXIT" title="Toggle Fullscreen" aria-label="Toggle Fullscreen" aria-pressed="false">
+        </button>
+        <button id="btn-mute" type="button" class="tool-btn" title="Toggle Audio">
+          SFX
+        </button>
+        <button id="btn-coords" type="button" class="tool-btn" title="Toggle coordinates (C)">
+          XY
+        </button>
+        <button id="btn-zin" type="button" class="tool-btn" title="Zoom in">+</button>
+        <button id="btn-zout" type="button" class="tool-btn" title="Zoom out">−</button>
+      </div>
+
+      <div id="dev-coords" class="dev-coords mono">X:7900 Y:8695 [15,16]</div>
+
+      <!-- Phase 5 Mission & Objective Tracker -->
+      <div id="mission-hud" class="mission-hud" aria-live="polite">
+        <div class="mis-head">
+          <span id="mis-title" class="mis-title">CAMPAIGN 0/15</span>
+          <span id="mis-progress" class="mis-progress mono">$500</span>
+        </div>
+        <div id="mis-obj" class="mis-obj">Follow the M1 beacon or press MISSIONS (J).</div>
+        <div id="mis-meta" class="mis-meta mono"></div>
+      </div>
+    </div>
+
+    <!-- Top-Center Combat, Economy & Wanted HUD + District Banner -->
+    <div id="action-hud" class="action-hud" aria-live="polite">
+      <div class="ah-row">
+        <div class="ah-stat">
+          <span class="ah-label">HP</span>
+          <div class="ah-bar"><div id="hud-hp-fill" class="ah-fill hp" style="width:100%"></div></div>
+          <span id="hud-hp-text" class="ah-val mono">100</span>
+        </div>
+        <div class="ah-stat">
+          <span class="ah-label">ARM</span>
+          <div class="ah-bar"><div id="hud-armor-fill" class="ah-fill arm" style="width:25%"></div></div>
+          <span id="hud-armor-text" class="ah-val mono">25</span>
+        </div>
+        <span id="hud-cash" class="ah-cash mono">$500</span>
+        <span id="hud-stars" class="ah-stars mono" title="Wanted Level">☆☆☆☆☆</span>
+      </div>
+      <div class="ah-weapons">
+        <div id="hud-weapon-bar" class="weapon-slots"></div>
+        <span id="hud-ammo" class="ah-ammo mono">12 / 72</span>
+      </div>
+    </div>
+
+    <div id="action-banner" class="action-banner" aria-live="polite"></div>
+
+    <!-- Top-Center District Entry Transition Banner -->
+    <div id="district-banner" class="district-banner" aria-live="polite">
+      <span class="banner-tag">ENTERING DISTRICT</span>
+      <div id="banner-name" class="banner-name">SOLARA BAY</div>
+      <div id="banner-sub" class="banner-sub">Downtown &amp; Airport</div>
+    </div>
+
+    <!-- Top-Right Geographical Minimap -->
+    <button
+      id="minimap-btn"
+      type="button"
+      class="minimap-wrap"
+      title="Open Full City Map (M)"
+      aria-label="Open full city map"
+    >
+      <canvas id="minimap-canvas" width="164" height="122"></canvas>
+      <span class="map-hint">MAP</span>
+    </button>
+
+    <!-- Bottom-Center Proximity Entry / Interaction Prompt -->
+    <div id="interact-prompt" class="interact-prompt" aria-live="polite"></div>
+
+    <!-- Bottom-Center Minimal Driving HUD -->
+    <div id="vehicle-hud" class="vehicle-hud" aria-live="polite">
+      <div class="veh-head">
+        <span id="veh-name" class="veh-name">VELOCE GT</span>
+        <span id="veh-cat" class="veh-cat">Sports Car</span>
+      </div>
+      <div class="veh-speed-row">
+        <span id="veh-speed" class="veh-speed mono">0 MPH</span>
+        <span class="veh-exit-hint">E / EXIT</span>
+      </div>
+      <div class="veh-bar-track">
+        <div id="veh-speed-bar" class="veh-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Walking & Combat Controls: Lower-Left Virtual Joystick (unchanged) + Right Action Cluster -->
+    <div id="joy" class="joy" aria-label="Movement joystick">
+      <div class="joy-ring"></div>
+      <div id="knob" class="joy-knob"></div>
+    </div>
+
+    <div id="combat-controls" class="combat-controls" aria-label="Mobile action controls">
+      <div class="mobile-ctx-row">
+        <button id="btn-interact" type="button" class="ctrl-btn mob-ctx-btn btn-interact" aria-label="Interact">
+          INTERACT
+        </button>
+        <button id="btn-enter" type="button" class="ctrl-btn mob-ctx-btn btn-enter" aria-label="Enter vehicle">
+          ENTER CAR
+        </button>
+      </div>
+      <div class="mobile-sec-row">
+        <button id="btn-aim" type="button" class="ctrl-btn mob-sec-btn btn-aim" aria-label="Toggle auto-aim lock">
+          AIM
+        </button>
+        <button id="btn-weapon" type="button" class="ctrl-btn mob-sec-btn btn-weapon" aria-label="Switch weapon">
+          WEAPON
+        </button>
+        <button id="btn-reload" type="button" class="ctrl-btn mob-sec-btn btn-reload" aria-label="Reload weapon">
+          RELOAD
+        </button>
+      </div>
+      <div class="mobile-main-row">
+        <div id="fire-pad" class="fire-pad" aria-label="Drag to aim">
+          <div class="fire-ring">AIM PAD</div>
+          <div id="fire-knob" class="fire-knob"></div>
+        </div>
+        <button id="btn-shoot" type="button" class="ctrl-btn btn-shoot" aria-label="Shoot weapon">
+          SHOOT
+        </button>
+      </div>
+    </div>
+
+    <!-- Driving Controls: Left Steer + Right Gas / Brake / Exit -->
+    <div id="drive-controls" class="drive-controls">
+      <button id="btn-steer-l" type="button" class="ctrl-btn btn-steer-l" aria-label="Steer left">
+        ◀
+      </button>
+      <button id="btn-steer-r" type="button" class="ctrl-btn btn-steer-r" aria-label="Steer right">
+        ▶
+      </button>
+      <button id="btn-brake" type="button" class="ctrl-btn btn-brake" aria-label="Brake or reverse">
+        BRAKE
+      </button>
+      <button id="btn-gas" type="button" class="ctrl-btn btn-gas" aria-label="Accelerate">
+        GAS
+      </button>
+      <button id="btn-exit" type="button" class="ctrl-btn btn-exit" aria-label="Exit vehicle">
+        EXIT
+      </button>
+    </div>
+
+    <!-- Full-World Map Overlay Modal (M / Tap Minimap) -->
+    <div id="worldmap-modal" class="worldmap-modal" aria-hidden="true">
+      <div class="worldmap-card">
+        <div class="worldmap-head">
+          <span>SOLARA BAY — CITY MAP</span>
+          <button id="btn-close-map" type="button" class="close-btn" aria-label="Close map">✕</button>
+        </div>
+        <canvas id="worldmap-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Phase 5: Story Campaign Browser Modal (J / MISSIONS) -->
+    <div id="campaign-modal" class="worldmap-modal" aria-hidden="true">
+      <div class="worldmap-card campaign-card">
+        <div class="worldmap-head">
+          <span>STORY CAMPAIGN — NICO PATROV</span>
+          <div class="camp-head-right">
+            <span id="campaign-stats" class="camp-stats mono">0/15 Missions · $500</span>
+            <button id="btn-camp-fullscreen" type="button" class="tool-btn tool-btn-icon" data-fs-label="FULLSCREEN" data-fs-active-label="EXIT FULL" title="Toggle Fullscreen" aria-label="Toggle Fullscreen" aria-pressed="false"></button>
+            <button id="btn-reset-campaign" type="button" class="camp-reset-btn" title="Reset campaign progress">RESET</button>
+            <button id="btn-close-campaign" type="button" class="close-btn" aria-label="Close campaign">✕</button>
+          </div>
+        </div>
+        <div id="campaign-list" class="campaign-list"></div>
+      </div>
+    </div>
+
+    <!-- Phase 5: Interactive Shop / Garage / Safehouse / Pause Modal -->
+    <div id="service-modal" class="choice-modal" aria-hidden="true">
+      <div class="choice-card service-card">
+        <div class="service-head">
+          <div>
+            <div id="service-title" class="choice-speaker">SOLARA ARMS</div>
+            <div id="service-sub" class="service-sub"></div>
+          </div>
+          <div class="service-head-right">
+            <span id="service-cash" class="camp-stats mono">$500</span>
+            <button id="btn-close-service" type="button" class="close-btn" aria-label="Close panel">✕</button>
+          </div>
+        </div>
+        <div id="service-body" class="service-body"></div>
+      </div>
+    </div>
+
+    <!-- Phase 5: Dialogue Decision Modal -->
+    <div id="choice-modal" class="choice-modal" aria-hidden="true">
+      <div class="choice-card">
+        <div id="choice-speaker" class="choice-speaker">DECISION</div>
+        <div id="choice-prompt" class="choice-prompt"></div>
+        <div id="choice-options" class="choice-options"></div>
+      </div>
+    </div>
+
+    <!-- Phase 5: Mission Completed / Failed Overlay -->
+    <div id="result-modal" class="choice-modal" aria-hidden="true">
+      <div class="choice-card result-card">
+        <div id="res-tag" class="res-tag ok">MISSION COMPLETED</div>
+        <div id="res-title" class="res-title">AIRPORT ESCAPE</div>
+        <div id="res-desc" class="res-desc"></div>
+        <div id="res-reward" class="res-reward mono"></div>
+        <div class="res-actions">
+          <button id="btn-res-primary" type="button" class="res-btn primary">NEXT MISSION</button>
+          <button id="btn-res-secondary" type="button" class="res-btn">FREE ROAM</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 5: Cinematic Cutscene Overlay -->
+    <div id="cutscene-overlay" class="cutscene-overlay" aria-live="polite">
+      <div id="cutscene-fade" class="cutscene-fade"></div>
+      <div class="cs-bar cs-bar-top">
+        <span class="cs-brand">CITY CHAOS · STORY</span>
+        <button id="btn-cs-skip" type="button" class="cs-btn cs-skip">SKIP ▸▸</button>
+      </div>
+      <div id="cutscene-titlecard" class="cutscene-titlecard">
+        <div id="tc-tag" class="tc-tag">TOWN 1 · SOLARA BAY</div>
+        <div id="tc-title" class="tc-title">AIRPORT ESCAPE</div>
+        <div id="tc-sub" class="tc-sub">Solara International Airport</div>
+      </div>
+      <div class="cs-bar cs-bar-bot">
+        <div class="cs-sub-box">
+          <div id="cs-speaker" class="cs-speaker">NICO PATROV</div>
+          <div id="cs-text" class="cs-text"></div>
+        </div>
+        <div class="cs-controls">
+          <span id="cs-count" class="cs-count mono">1/2</span>
+          <button id="btn-cs-next" type="button" class="cs-btn cs-next">NEXT ▸</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Portrait Rotate Prompt -->
+    <div id="rotate-overlay" class="rotate-overlay">
+      <div class="rotate-box">
+        <div class="rotate-icon">📱↻</div>
+        <div class="rotate-title">Rotate to Landscape</div>
+        <div class="rotate-desc">CITY CHAOS is designed for landscape gameplay.</div>
+      </div>
+    </div>
+
+    <!-- Phase 1 World Architecture (Preserved) -->
+    <script defer src="config.js"></script>
+    <script defer src="math.js"></script>
+    <script defer src="districts.js"></script>
+    <script defer src="terrain.js"></script>
+    <script defer src="roads.js"></script>
+    <script defer src="landmarks.js"></script>
+    <script defer src="buildings.js"></script>
+    <script defer src="chunks.js"></script>
+    <script defer src="world.js"></script>
+    <script defer src="worldRenderer.js"></script>
+
+    <!-- Phase 2 & 3 Exploration, Vehicles, Physics, Controls & HUD -->
+    <script defer src="collision.js"></script>
+    <script defer src="vehicleSpecs.js"></script>
+    <script defer src="vehicle.js"></script>
+    <script defer src="vehicleManager.js"></script>
+    <script defer src="weapons.js"></script>
+    <script defer src="characters.js"></script>
+    <script defer src="player.js"></script>
+    <script defer src="camera.js"></script>
+    <script defer src="input.js"></script>
+    <script defer src="minimap.js"></script>
+    <script defer src="hud.js"></script>
+
+    <!-- Phase 4 Living City AI (Traffic & Pedestrians) -->
+    <script defer src="roadGraph.js"></script>
+    <script defer src="trafficLights.js"></script>
+    <script defer src="TrafficManager.js"></script>
+    <script defer src="pedestrian.js"></script>
+    <script defer src="pedestrianManager.js"></script>
+
+    <!-- Phase 5 Action, Combat, Police, Locations & Story Campaign -->
+    <script defer src="audio.js"></script>
+    <script defer src="fullscreen.js"></script>
+    <script defer src="saveSystem.js"></script>
+    <script defer src="cutscene.js"></script>
+    <script defer src="locations.js"></script>
+    <script defer src="combatSystem.js"></script>
+    <script defer src="policeSystem.js"></script>
+    <script defer src="missionsData.js"></script>
+    <script defer src="missionManager.js"></script>
+    <script defer src="missionUI.js"></script>
+
+    <script defer src="game.js"></script>
+    <script defer src="main.js"></script>
+  </body>
+</html>

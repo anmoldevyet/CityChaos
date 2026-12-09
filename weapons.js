@@ -1,0 +1,130 @@
+/**
+ * CITY CHAOS - Phase 5: Fictional Weapon Inventory & Specifications
+ * Five distinct fictional weapon categories balanced for top-down action gameplay.
+ */
+(function (global) {
+  "use strict";
+
+  const CC = (global.CityChaos = global.CityChaos || {});
+
+  const WEAPONS = {
+    pistol: {
+      id: "pistol",
+      slot: 1,
+      name: "Solara 9",
+      shortName: "PISTOL",
+      category: "Pistol",
+      damage: 26,
+      fireRate: 0.32, // seconds between shots
+      magSize: 12,
+      reloadTime: 1.05,
+      range: 430,
+      projSpeed: 980,
+      pellets: 1,
+      spread: 0.04,
+      auto: false,
+      explosiveRadius: 0,
+      color: "#fde047",
+      price: 0, // Starter weapon
+      ammoPrice: 40,
+      ammoPack: 24,
+      noiseRadius: 420,
+    },
+    smg: {
+      id: "smg",
+      slot: 2,
+      name: "Viper Micro",
+      shortName: "SMG",
+      category: "Submachine Gun",
+      damage: 15,
+      fireRate: 0.1,
+      magSize: 32,
+      reloadTime: 1.35,
+      range: 370,
+      projSpeed: 960,
+      pellets: 1,
+      spread: 0.12,
+      auto: true,
+      explosiveRadius: 0,
+      color: "#38bdf8",
+      price: 850,
+      ammoPrice: 70,
+      ammoPack: 64,
+      noiseRadius: 480,
+    },
+    shotgun: {
+      id: "shotgun",
+      slot: 3,
+      name: "Breacher 12",
+      shortName: "SHOTGUN",
+      category: "Shotgun",
+      damage: 18, // per pellet (x6 = 108 close range)
+      fireRate: 0.72,
+      magSize: 6,
+      reloadTime: 1.6,
+      range: 275,
+      projSpeed: 880,
+      pellets: 6,
+      spread: 0.24,
+      auto: false,
+      explosiveRadius: 0,
+      color: "#fb923c",
+      price: 1400,
+      ammoPrice: 90,
+      ammoPack: 18,
+      noiseRadius: 620,
+    },
+    rifle: {
+      id: "rifle",
+      slot: 4,
+      name: "Aurelia Carbine",
+      shortName: "RIFLE",
+      category: "Rifle",
+      damage: 34,
+      fireRate: 0.16,
+      magSize: 24,
+      reloadTime: 1.5,
+      range: 560,
+      projSpeed: 1220,
+      pellets: 1,
+      spread: 0.035,
+      auto: true,
+      explosiveRadius: 0,
+      color: "#4ade80",
+      price: 2400,
+      ammoPrice: 120,
+      ammoPack: 48,
+      noiseRadius: 580,
+    },
+    heavy: {
+      id: "heavy",
+      slot: 5,
+      name: "Titan Launcher",
+      shortName: "HEAVY",
+      category: "Heavy Weapon",
+      damage: 125,
+      fireRate: 1.25,
+      magSize: 3,
+      reloadTime: 2.1,
+      range: 520,
+      projSpeed: 640,
+      pellets: 1,
+      spread: 0.015,
+      auto: false,
+      explosiveRadius: 92,
+      color: "#ef4444",
+      price: 4500,
+      ammoPrice: 280,
+      ammoPack: 6,
+      noiseRadius: 860,
+    },
+  };
+
+  const WEAPON_ORDER = ["pistol", "smg", "shotgun", "rifle", "heavy"];
+
+  CC.Weapons = {
+    LIST: WEAPONS,
+    ORDER: WEAPON_ORDER,
+    getSpec: (id) => WEAPONS[id] || WEAPONS.pistol,
+  };
+})(typeof window !== "undefined" ? window : globalThis);
